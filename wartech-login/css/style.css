@@ -24,7 +24,7 @@ a{color:var(--brand)}
 .reveal{opacity:0;transform:translateY(24px);transition:opacity .6s,transform .6s}
 .reveal.show{opacity:1;transform:none}
 /* kartu, tombol, input */
-.wt-card{background:var(--card);border-radius:24px;box-shadow:var(--sh);border:1px solid var(--line);backdrop-filter:blur(10px)}
+.wt-card{background:var(--card);overflow:hidden;border-radius:24px;box-shadow:var(--sh);border:1px solid var(--line);backdrop-filter:blur(10px)}
 .btn-wt{background:linear-gradient(90deg,var(--brand),var(--bright),var(--brand));background-size:200% 100%;color:#fff!important;border:0;border-radius:14px;font-weight:700;box-shadow:var(--glow);transition:transform .25s,box-shadow .25s,background-position .5s}
 .btn-wt:hover{transform:scale(1.03);background-position:100% 0;box-shadow:0 18px 40px -8px rgba(37,99,235,.65)}
 .btn-wt:disabled{opacity:.5;transform:none;box-shadow:none}
@@ -150,7 +150,7 @@ a{color:var(--brand)}
 .wt-table th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);white-space:nowrap}
 .thumb{width:52px;height:40px;object-fit:cover;border-radius:10px;background:var(--soft)}
 .kasir-item{display:grid;grid-template-columns:1fr auto;gap:.5rem;align-items:center;padding:.7rem 0;border-bottom:1px solid var(--line)}
-@media print{.side,.adm-top,.no-print,.deco,.wt-nav{display:none!important}.wt-card{box-shadow:none;border:0}body{background:#fff}}
+@media print{.side,.adm-top,.no-print,.deco,.wt-nav{display:none!important}.wt-card{box-shadow:none;border:0;overflow:hidden;}body{background:#fff}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.up,.reveal{opacity:1;transform:none}}
 .vis{position:absolute;border-radius:28px;box-shadow:0 24px 50px -20px rgba(37,99,235,.5);border:6px solid var(--card);object-fit:cover;animation:fly 6s ease-in-out infinite}
 .step-n{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:800;background:linear-gradient(135deg,var(--bright),var(--brand));margin-bottom:.8rem}
