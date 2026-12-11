@@ -7,7 +7,7 @@
   function daftar() {
     var l = WT.cariProduk($('q').value, '', true);
     $('pil').innerHTML = l.length ? l.map(function (p) {
-      return '<button type="button" class="wt-card p-2 d-flex gap-2 align-items-center text-start w-100 mb-2" style="color:var(--ink)" data-p="' + p.id + '"' + (p.stok <= 0 ? ' disabled' : '') + '><img class="thumb" src="' + WT.gambar(p) + '" alt=""><span class="flex-grow-1"><b class="d-block small">' + WT.esc(p.nama) + '</b><span class="small muted">' + WT.esc(p.kode) + ' &bull; stok ' + p.stok + '</span></span><b class="price small">' + WT.rupiah(p.harga) + '</b></button>';
+      return '<button type="button" class="wt-card p-2 d-flex gap-2 align-items-center text-start w-100 mb-2" style="color:var(--ink)" data-p="' + p.id + '"' + (p.stok <= 0 ? ' disabled' : '') + '>' + (p.stok <= 0 ? '<span class="sold">Habis</span>' : '') + '<img class="thumb" src="' + WT.gambar(p) + '" alt=""><span class="flex-grow-1"><b class="d-block small">' + WT.esc(p.nama) + '</b><span class="small muted">' + WT.esc(p.kode) + ' &bull; stok ' + p.stok + '</span></span><b class="price small">' + WT.rupiah(p.harga) + '</b></button>';
     }).join('') : '<p class="muted small">Produk tidak ditemukan.</p>';
   }
   function total() { return K.reduce(function (s, i) { var p = prod(i.id); return s + (p ? p.harga * (+i.qty || 0) : 0); }, 0); }
