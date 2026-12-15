@@ -1,4 +1,4 @@
-(function () {
+WT.siap(function () {
   WT.nav('menu'); var box = document.getElementById('isi');
   function render() {
     var prd = WT.produk(), c = WT.cart();
@@ -29,4 +29,4 @@
     WT.saveCart(c); render();
   });
   render();
-})();
+});

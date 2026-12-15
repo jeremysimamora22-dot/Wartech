@@ -1,5 +1,5 @@
 /* Lacak satu pesanan: timeline status, diperbarui otomatis tiap 3 detik */
-(function () {
+WT.siap(function () {
   WT.nav('lacak'); var box = document.getElementById('isi'), no = new URLSearchParams(location.search).get('no') || '', last = '';
   var ST = [['menunggu', 'bi-hourglass-split'], ['diproses', 'bi-fire'], ['siap', 'bi-bag-check'], ['selesai', 'bi-patch-check']];
   function render() {
@@ -16,6 +16,8 @@
       (t.metode === 'qris' && WT.QRIS_IMG && !t.lunas && !batal ? '<div class="text-center mt-4 p-3 rounded-4 border" style="border-color:var(--line)!important"><div class="fw-semibold mb-2">Bayar dengan QRIS</div><img data-qr="1" src="' + WT.gambar({ gambar: WT.QRIS_IMG }) + '" alt="QRIS pembayaran" style="width:100%;max-width:280px;border-radius:16px;background:#fff"><div class="mt-2">Nominal: <b>' + WT.rupiah(t.total) + '</b></div><div class="small muted">Scan dengan aplikasi bank atau e-wallet, masukkan nominal sesuai total, lalu tunjukkan bukti bayar ke kasir. Status berubah jadi Lunas setelah kasir mengonfirmasi.</div></div>' : '') +
       (t.catatan ? '<p class="small muted mt-2 mb-0">Catatan: ' + WT.esc(t.catatan) + '</p>' : '') + (batal || t.status === 'selesai' ? '' : '<p class="small muted mt-3 mb-0">Status diperbarui otomatis.</p>') + '</div>' +
       '<div class="d-flex flex-wrap gap-2 mt-3"><button class="btn btn-wt" data-ulang="1">Pesan lagi</button><a href="menu.html" class="btn btn-ghost">Kembali ke menu</a><a href="riwayat.html" class="btn btn-ghost">Pesanan lain</a></div>';
+    var qd = box.querySelector('[data-qr]');
+    if (qd && t.qris) { var w = document.createElement('div'); w.className = 'd-inline-block bg-white p-2 rounded-4'; qd.replaceWith(w); WT.gambarQR(w, t.qris); }
     var qi = box.querySelector('[data-qr]'); if (qi) qi.onerror = function () { qi.parentNode.innerHTML = '<div class="small muted">QR belum tersedia. Silakan bayar di kasir.</div>'; };
   }
   box.addEventListener('click', function (e) {
@@ -25,5 +27,5 @@
     WT.toast(skip ? skip + ' menu dilewati (stok/ketersediaan berubah).' : 'Menu dimasukkan ke keranjang', skip ? 'err' : 'ok');
     setTimeout(function () { location.href = 'keranjang.html'; }, 900);
   });
-  render(); setInterval(render, 3000); addEventListener('storage', render);
-})();
+  render(); setInterval(function () { if (!document.hidden) WT.segarkan().then(render).catch(function () { }); }, 4000);
+});

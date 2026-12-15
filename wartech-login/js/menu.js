@@ -1,5 +1,5 @@
 /* Menu: cari (kode/nama/kategori), filter kategori, urutkan, tampilkan bertahap */
-(function () {
+WT.siap(function () {
   WT.nav('menu');
   var $ = function (i) { return document.getElementById(i); }, P = new URLSearchParams(location.search);
   var st = { q: P.get('q') || '', kat: P.get('kat') || '', urut: P.get('urut') || 'nama', lim: 12 };
@@ -28,4 +28,4 @@
   $('more').onclick = function () { st.lim += 12; tampil(); };
   $('reset').onclick = function () { st.q = ''; st.kat = ''; $('q').value = ''; kats(); tampil(); };
   WT.pasangProduk($('grid')); kats(); tampil();
-})();
+});

@@ -1,5 +1,5 @@
 /* FR-03 transaksi beberapa item, FR-04 stok berkurang saat disimpan, FR-06 validasi qty > 0 dan <= stok */
-(function () {
+WT.siap(function () {
   if (!WT.admin('kasir', 'Kasir / Transaksi Baru')) return;
   var $ = function (i) { return document.getElementById(i); }, K = [], last = null, ms = new bootstrap.Modal($('ms'));
   var prod = function (id) { return WT.produk().find(function (p) { return p.id === id; }); };
@@ -31,18 +31,19 @@
     tabel();
   });
   $('tb').addEventListener('click', function (e) { var b = e.target.closest('[data-x]'); if (b) { K = K.filter(function (x) { return x.id !== b.dataset.x; }); tabel(); } });
-  $('simpan').onclick = function () {
+  $('simpan').onclick = async function () {
+    if ($('simpan').disabled) return; $('simpan').disabled = true;
     $('er').textContent = '';
     try {
       if (!K.length) throw new Error('Tambahkan minimal satu item.');
       if (K.some(function (i) { return !valid(i); })) throw new Error('Perbaiki jumlah item (harus lebih dari 0 dan tidak melebihi stok).');
       var t = total(), b = Number($('bayar').value);
       if (!(b >= t)) throw new Error('Uang yang diterima kurang dari total.');
-      last = WT.buatTransaksi({ nama: $('nama').value.trim() || 'Umum', sumber: 'kasir', status: 'selesai', bayar: b, items: K.map(function (i) { return { id: i.id, qty: +i.qty }; }) });
+      last = await WT.buatTransaksi({ nama: $('nama').value.trim() || 'Umum', sumber: 'kasir', status: 'selesai', bayar: b, items: K.map(function (i) { return { id: i.id, qty: +i.qty }; }) });
       $('strukIsi').innerHTML = WT.struk(last); ms.show();
       K = []; $('nama').value = ''; $('bayar').value = ''; daftar(); tabel();
-    } catch (er) { $('er').textContent = er.message; }
+    } catch (er) { $('er').textContent = er.message; } finally { $('simpan').disabled = false; }
   };
   $('cetak').onclick = function () { if (last) WT.cetak(last); };
   daftar(); tabel();
-})();
+});

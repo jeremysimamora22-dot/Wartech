@@ -1,6 +1,8 @@
-/* WarTech - data & aturan bisnis. Semua data disimpan di localStorage browser (tanpa server). */
+/* WarTech - data & aturan bisnis. Data disimpan di database MySQL lewat backend PHP (folder api/).
+   Halaman membaca data dari cache di memori (sinkron) yang diisi dari server oleh WT.siap();
+   perubahan data (login, pesan, produk, dst.) dikirim ke server dan mengembalikan Promise. */
 var WT = (function () {
-  var K = { kat: 'wt_kategori', prd: 'wt_produk', trx: 'wt_transaksi', usr: 'wt_users', ses: 'wt_session', cart: 'wt_cart', mine: 'wt_mine', tema: 'wt_tema' };
+  var K = { kat: 'wt_kategori', prd: 'wt_produk', trx: 'wt_transaksi', usr: 'wt_users', ses: 'wt_session', cart: 'wt_cart', mine: 'wt_mine', tema: 'wt_tema', ver: 'wt_ver' };
   function get(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } }
   function set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
   function pad(n) { return String(n).padStart(2, '0'); }
@@ -26,23 +28,69 @@ var WT = (function () {
       P('p12', 'MN-004', 'Air Mineral', 'k4', 4000, 50, 'air-mineral', 'Air mineral botol.', 0)
     ]);
   }
-  if (!localStorage.getItem(K.usr)) set(K.usr, [{ id: 'u1', nama: 'Admin WarTech', email: 'admin@wartech.com', username: 'admin', password: 'admin123', role: 'admin' }]);
-  if (localStorage.getItem(K.trx) === null) set(K.trx, []);
+
+  /* Versi lama menyimpan semua data di browser. Bersihkan sekali supaya tidak bentrok dengan data server. */
+  if (localStorage.getItem(K.ver) !== 'server1') {
+    [K.kat, K.prd, K.trx, K.usr, K.ses, K.cart, K.mine].forEach(function (k) { localStorage.removeItem(k); });
+    localStorage.setItem(K.ver, 'server1');
+  }
+
+  var base = document.body.getAttribute('data-base') || '';
+  var API = base + 'api/';
+  var cache = { user: null, kategori: [], produk: [], trx: [], qrisDinamis: false };
+
+  /* ---- komunikasi dengan server ---- */
+  function req(path, opt) {
+    return fetch(API + path, Object.assign({ credentials: 'same-origin' }, opt)).then(function (res) {
+      return res.text().then(function (txt) {
+        var d; try { d = JSON.parse(txt); } catch (e) { d = { ok: false, pesan: 'Server tidak merespons dengan benar. Pastikan Laragon (Apache + MySQL) menyala dan buka lewat http://localhost/...' }; }
+        if (!d.ok) { var er = new Error(d.pesan || 'Terjadi kesalahan.'); er.status = res.status; throw er; }
+        return d;
+      });
+    });
+  }
+  function kirimJson(path, body) { return req(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+
+  function muat() {
+    var q = new URLSearchParams(), no = new URLSearchParams(location.search).get('no');
+    var mine = get(K.mine, []); if (mine.length) q.set('mine', mine.join(','));
+    if (no) q.set('no', no);
+    return req('data.php' + (q.toString() ? '?' + q.toString() : '')).then(function (d) {
+      cache.user = d.user; cache.kategori = d.kategori; cache.produk = d.produk; cache.trx = d.trx; cache.qrisDinamis = !!d.qrisDinamis;
+      return d;
+    });
+  }
+  function gagalMuat(er) {
+    var a = document.createElement('div');
+    a.className = 'alert alert-danger m-3'; a.setAttribute('role', 'alert');
+    a.textContent = 'Tidak bisa memuat data dari server: ' + er.message;
+    document.body.prepend(a);
+  }
+  function ubahCacheTrx(t) {
+    var i = cache.trx.findIndex(function (x) { return x.no === t.no; });
+    if (i > -1) cache.trx[i] = t; else cache.trx.unshift(t);
+  }
 
   var api = {
-    K: K, get: get, set: set, pad: pad,
-    base: document.body.getAttribute('data-base') || '',
+    K: K, get: get, set: set, pad: pad, base: base,
     STATUS: { menunggu: 'Menunggu', diproses: 'Diproses', siap: 'Siap Diambil', selesai: 'Selesai', batal: 'Dibatalkan' },
     rupiah: function (n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); },
     tgl: function (iso) { return new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }); },
     ymd: function (d) { d = new Date(d); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); },
     esc: function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); },
     uid: function (p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); },
-    kategori: function () { return get(K.kat, []); },
-    produk: function () { return get(K.prd, []); },
-    trx: function () { return get(K.trx, []); },
+
+    /* ---- memuat data: panggil lewat WT.siap(function () { ...kode halaman... }) ---- */
+    siap: function (fn) { return muat().then(fn, gagalMuat); },
+    segarkan: muat,
+
+    /* ---- baca data (dari cache) ---- */
+    kategori: function () { return cache.kategori; },
+    produk: function () { return cache.produk; },
+    trx: function () { return cache.trx; },
+    qrisDinamis: function () { return cache.qrisDinamis; },
     namaKategori: function (id) { var k = api.kategori().find(function (x) { return x.id === id; }); return k ? k.nama : '-'; },
-    gambar: function (p) { var g = p && p.gambar; if (!g) return api.base + 'img/placeholder.svg'; return /^(data:|https?:)/.test(g) ? g : api.base + g; },
+    gambar: function (p) { var g = p && p.gambar; if (!g) return api.base + 'img/placeholder.jfif'; return /^(data:|https?:)/.test(g) ? g : api.base + g; },
 
     /* ---- FR-05: pencarian produk berdasarkan kode / nama / kategori ---- */
     cariProduk: function (q, katId, hanyaAktif) {
@@ -54,7 +102,7 @@ var WT = (function () {
       });
     },
 
-    /* ---- keranjang pelanggan ---- */
+    /* ---- keranjang pelanggan (tetap di browser) ---- */
     cart: function () { return get(K.cart, []); },
     saveCart: function (c) { set(K.cart, c); if (api.badge) api.badge(); },
     tambahKeranjang: function (id, qty, catatan) {
@@ -68,81 +116,58 @@ var WT = (function () {
       api.saveCart(c);
     },
 
-    /* ---- FR-03 / FR-04 / FR-06: buat transaksi, validasi qty, kurangi stok ---- */
-    noTrx: function () {
-      var d = new Date(), pre = 'TRX-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-';
-      var n = api.trx().filter(function (t) { return t.no.indexOf(pre) === 0; }).length + 1;
-      return pre + String(n).padStart(3, '0');
-    },
+    /* ---- FR-03 / FR-04 / FR-06: buat transaksi (divalidasi & stok dikurangi di server). Mengembalikan Promise<transaksi> ---- */
     buatTransaksi: function (o) {
-      if (!o.items || !o.items.length) throw new Error('Pilih minimal satu item.');
-      var prd = api.produk(), gabung = {}, items = [], total = 0;
-      o.items.forEach(function (it) { var g = gabung[it.id] || (gabung[it.id] = { qty: 0, catatan: it.catatan || '' }); g.qty += Number(it.qty); });
-      Object.keys(gabung).forEach(function (id) {
-        var p = prd.find(function (x) { return x.id === id; }), q = gabung[id].qty;
-        if (!p || !p.aktif) throw new Error('Ada menu yang sudah tidak tersedia.');
-        if (!Number.isInteger(q) || q <= 0) throw new Error('Jumlah ' + p.nama + ' harus lebih dari 0.');          // FR-06
-        if (q > p.stok) throw new Error('Stok ' + p.nama + ' tidak cukup (tersisa ' + p.stok + ').');              // FR-06
-        items.push({ id: p.id, kode: p.kode, nama: p.nama, harga: p.harga, qty: q, catatan: gabung[id].catatan });  // snapshot harga
-        total += p.harga * q;
+      var kasir = o.sumber === 'kasir';
+      var body = kasir ? { nama: o.nama, bayar: o.bayar, items: o.items }
+        : { nama: o.nama, telp: o.telp, meja: o.meja, catatan: o.catatan, metode: o.metode || 'tunai', items: o.items };
+      return kirimJson(kasir ? 'pesanan/kasir.php' : 'pesanan/checkout.php', body).then(function (d) {
+        ubahCacheTrx(d.trx);
+        return muat().then(function () { return d.trx; });   // muat ulang agar stok di cache ikut berubah
       });
-      items.forEach(function (it) { prd.find(function (x) { return x.id === it.id; }).stok -= it.qty; });         // FR-04
-      set(K.prd, prd);
-      var u = api.user(), selesai = o.status === 'selesai';
-      var t = { no: api.noTrx(), tanggal: new Date().toISOString(), nama: o.nama || 'Umum', telp: o.telp || '', meja: o.meja || '', catatan: o.catatan || '',
-        sumber: o.sumber || 'kasir', metode: 'qris' ? 'qris' : 'tunai', status: o.status || 'selesai', lunas: selesai, total: total, items: items, stokKembali: false, userId: u ? u.id : null, alasan: '', bayar: Number(o.bayar) || 0 };
-      var all = api.trx(); all.unshift(t); set(K.trx, all);
-      return t;
     },
     ALUR: { menunggu: ['diproses', 'batal'], diproses: ['siap', 'batal'], siap: ['selesai', 'batal'] },
     ubahStatus: function (no, status, alasan) {
-      var all = api.trx(), t = all.find(function (x) { return x.no === no; });
-      if (!t) throw new Error('Transaksi tidak ditemukan.');
-      if ((api.ALUR[t.status] || []).indexOf(status) < 0) throw new Error('Perubahan status tidak valid.');
-      if (status === 'batal') {
-        if (!String(alasan || '').trim()) throw new Error('Alasan pembatalan wajib diisi.');
-        if (!t.stokKembali) {                                   // stok dikembalikan satu kali saja
-          var prd = api.produk();
-          t.items.forEach(function (it) { var p = prd.find(function (x) { return x.id === it.id; }); if (p) p.stok += it.qty; });
-          set(K.prd, prd); t.stokKembali = true;
-        }
-        t.alasan = String(alasan).trim();
-      }
-      if (status === 'selesai') t.lunas = true;
-      t.status = status; set(K.trx, all);
-      return t;
+      return kirimJson('pesanan/ubah_status.php', { no: no, status: status, alasan: alasan || '' }).then(function (d) { ubahCacheTrx(d.trx); return muat().then(function () { return d.trx; }); });
     },
-      QRIS_IMG: 'img/qris.png',
-  tandaiLunas: function (no) {
-    var all = api.trx(), t = all.find(function (x) { return x.no === no; });
-    if (!t) throw new Error('Transaksi tidak ditemukan.');
-    if (t.status === 'batal') throw new Error('Transaksi sudah dibatalkan.');
-    t.lunas = true; set(K.trx, all); return t;
-  },
-  ingatPesanan: function (no) { var m = get(K.mine, []); m.unshift(no); set(K.mine, m.slice(0, 30)); },
+    QRIS_IMG: 'img/qris.jpeg',
+    tandaiLunas: function (no) {
+      return kirimJson('pesanan/lunas.php', { no: no }).then(function (d) { ubahCacheTrx(d.trx); return d.trx; });
+    },
+    ingatPesanan: function (no) { var m = get(K.mine, []); m.unshift(no); set(K.mine, m.slice(0, 30)); },
 
-    /* ---- akun (demo, tersimpan di browser) ---- */
-    user: function () { var id = get(K.ses, null); return id ? (get(K.usr, []).find(function (u) { return u.id === id; }) || null) : null; },
+    /* ---- admin: kategori & produk (async) ---- */
+    simpanKategori: function (id, nama) { return kirimJson('kategori/simpan.php', { id: id || '', nama: nama }).then(muat); },
+    hapusKategori: function (id) { return kirimJson('kategori/hapus.php', { id: id }).then(muat); },
+    simpanProduk: function (formData) { return req('produk/simpan.php', { method: 'POST', body: formData }).then(function (d) { return muat().then(function () { return d; }); }); },
+    hapusProduk: function (id) { return kirimJson('produk/hapus.php', { id: id }).then(function (d) { return muat().then(function () { return d; }); }); },
+
+    /* ---- akun (tersimpan di database, session di server) ---- */
+    user: function () { return cache.user; },
     login: function (idf, pw) {
-      idf = String(idf).trim().toLowerCase();
-      var u = get(K.usr, []).find(function (x) { return (x.email.toLowerCase() === idf || (x.username || '').toLowerCase() === idf) && x.password === pw; });
-      if (!u) throw new Error('Email/username atau password salah.');
-      set(K.ses, u.id); return u;
+      if (!String(idf).trim() || !pw) return Promise.reject(new Error('Isi email/username dan password.'));
+      return kirimJson('auth/login.php', { idf: String(idf).trim(), password: pw }).then(function (d) { cache.user = d.user; return d.user; });
     },
     daftar: function (nama, email, pw) {
-      var all = get(K.usr, []); email = String(email).trim().toLowerCase();
-      if (String(nama).trim().length < 2) throw new Error('Nama minimal 2 karakter.');
-      if (email.indexOf('@') < 1) throw new Error('Email harus mengandung @.');
-      if (String(pw).length < 6) throw new Error('Password minimal 6 karakter.');
-      if (all.some(function (u) { return u.email.toLowerCase() === email; })) throw new Error('Email sudah terdaftar.');
-      var u = { id: api.uid('u'), nama: String(nama).trim(), email: email, username: email, password: pw, role: 'pelanggan' };
-      all.push(u); set(K.usr, all); set(K.ses, u.id); return u;
+      if (String(nama).trim().length < 2) return Promise.reject(new Error('Nama minimal 2 karakter.'));
+      if (String(email).indexOf('@') < 1) return Promise.reject(new Error('Email harus mengandung @.'));
+      if (String(pw).length < 6) return Promise.reject(new Error('Password minimal 6 karakter.'));
+      return kirimJson('auth/register.php', { nama: String(nama).trim(), email: String(email).trim(), password: pw }).then(function (d) { cache.user = d.user; return d.user; });
     },
-    logout: function () { localStorage.removeItem(K.ses); },
+    googleConfig: function () { return req('auth/google.php').then(function (d) { return d.clientId || ''; }); },
+    googleLogin: function (token) { return kirimJson('auth/google.php', { access_token: token }).then(function (d) { cache.user = d.user; return d.user; }); },
+    logout: function () { return req('auth/logout.php').catch(function () { }).then(function () { cache.user = null; }); },
     guard: function () {
       var u = api.user();
       if (!u || u.role !== 'admin') { location.replace(api.base + 'login.html?next=admin/' + location.pathname.split('/').pop()); return false; }
       return true;
+    },
+
+    /* ---- QR code (dipakai halaman pesanan untuk QRIS dinamis) ---- */
+    gambarQR: function (el, teks) {
+      function g() { el.innerHTML = ''; new QRCode(el, { text: teks, width: 240, height: 240, correctLevel: QRCode.CorrectLevel.M }); }
+      if (window.QRCode) return g();
+      var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'; s.onload = g; document.head.appendChild(s);
     }
   };
   return api;

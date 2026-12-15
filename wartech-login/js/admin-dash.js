@@ -1,4 +1,4 @@
-(function () {
+WT.siap(function () {
   if (!WT.admin('dash', 'Dashboard')) return;
   var $ = function (i) { return document.getElementById(i); }, ch = null;
   function render() {
@@ -22,4 +22,4 @@
     ch = new Chart($('ch'), { type: 'bar', data: { labels: lab, datasets: [{ label: 'Omzet (Rp)', data: dat, backgroundColor: '#3B82F6', borderRadius: 8 }] }, options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } } });
   }
   render(); WT.pantau(render);
-})();
+});

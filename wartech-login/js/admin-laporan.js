@@ -1,5 +1,5 @@
 /* FR-07: rekap penjualan harian/bulanan + produk terjual (hanya transaksi berstatus Selesai) */
-(function () {
+WT.siap(function () {
   if (!WT.admin('laporan', 'Laporan Penjualan')) return;
   var $ = function (i) { return document.getElementById(i); }, ch = null, now = new Date();
   var BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -36,5 +36,15 @@
   }
   ['jenis', 'dari', 'sampai', 'tahun'].forEach(function (i) { $(i).addEventListener('change', render); });
   $('cetak').onclick = function () { window.print(); };
+  function ekspor(jenis) {                         // P14: export Excel / PDF dari server
+    var b = $('jenis').value === 'bulanan', y = +$('tahun').value || now.getFullYear();
+    var q = new URLSearchParams({ dari: b ? y + '-01-01' : $('dari').value, sampai: b ? y + '-12-31' : $('sampai').value });
+    window.open(WT.base + 'api/export/export_' + jenis + '.php?' + q.toString(), '_blank');
+  }
+  ['excel', 'pdf'].forEach(function (j) {
+    var x = document.createElement('button'); x.type = 'button'; x.className = $('cetak').className;
+    x.innerHTML = '<i class="bi bi-file-earmark-' + j + '"></i> ' + j.toUpperCase(); x.onclick = function () { ekspor(j); };
+    $('cetak').parentNode.appendChild(x);
+  });
   render(); WT.pantau(render);
-})();
+});

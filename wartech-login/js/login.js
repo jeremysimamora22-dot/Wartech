@@ -22,7 +22,25 @@
   if (location.search.indexOf('mode=daftar') > -1) mode(true);
   $('swap').onclick = function (e) { e.preventDefault(); mode(!reg); };
   $('lupaA').onclick = function (e) { e.preventDefault(); pesan('Reset password belum tersedia. Untuk sementara, hubungi admin kantin.'); };
-  $('google').onclick = function () { pesan('Login Google belum tersedia pada versi ini. Gunakan email/username.'); };
+  $('google').onclick = function () { pesan('Login Google belum diaktifkan. Isi GOOGLE_CLIENT_ID di api/config.php.'); };
+  WT.googleConfig().then(function (cid) {          // Client ID kosong = tombol tetap menampilkan pesan di atas
+    if (!cid) return;
+    $('google').onclick = function () { pesan('Memuat Google, coba klik lagi sebentar lagi...'); };
+    var sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
+    sc.onload = function () {
+      var tc = google.accounts.oauth2.initTokenClient({
+        client_id: cid, scope: 'openid email profile',
+        callback: function (r) {
+          if (r.error || !r.access_token) { busy = false; pesan('Login Google dibatalkan.'); return; }
+          WT.googleLogin(r.access_token).then(function () { location.href = 'index.html'; })
+            .catch(function (er) { busy = false; pesan(er.message); });
+        },
+        error_callback: function () { busy = false; pesan('Jendela login Google ditutup atau diblokir browser.'); }
+      });
+      $('google').onclick = function () { if (busy) return; busy = true; pesan(''); tc.requestAccessToken({ prompt: 'select_account' }); };
+    };
+    document.head.appendChild(sc);
+  }).catch(function () { /* server belum siap: biarkan tombol apa adanya */ });
   $('eye').onclick = function () {
     var p = $('pass'), h = p.type === 'password'; p.type = h ? 'text' : 'password';
     this.innerHTML = '<i class="bi bi-eye' + (h ? '' : '-slash') + '"></i>';
@@ -34,9 +52,9 @@
     if (reg && u.indexOf('@') < 1) return pesan('Email harus mengandung @.');
     if (reg && p.length < 6) return pesan('Password minimal 6 karakter.');
     busy = true; tombol('loading');
-    setTimeout(function () {
+    setTimeout(async function () {
       try {
-        var usr = reg ? WT.daftar($('nama').value, u, p) : WT.login(u, p);
+        var usr = await (reg ? WT.daftar($('nama').value, u, p) : WT.login(u, p));
         tombol('ok');
         var next = new URLSearchParams(location.search).get('next') || '';
         setTimeout(function () { location.href = usr.role === 'admin' ? (/^admin\/[\w-]+\.html$/.test(next) ? next : 'admin/index.html') : 'index.html'; }, 700);

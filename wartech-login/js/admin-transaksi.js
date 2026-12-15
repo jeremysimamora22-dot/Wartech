@@ -1,5 +1,5 @@
 /* FR-05: cari transaksi berdasarkan tanggal / no transaksi. Admin juga memproses pesanan online di sini. */
-(function () {
+WT.siap(function () {
   if (!WT.admin('trx', 'Daftar Transaksi')) return;
   var $ = function (i) { return document.getElementById(i); }, md = new bootstrap.Modal($('md')), buka = null;
   var LB = { diproses: 'Proses', siap: 'Siap Diambil', selesai: 'Selesaikan (Lunas)' };
@@ -26,17 +26,17 @@
     md.show();
   }
   $('tb').addEventListener('click', function (e) { var b = e.target.closest('[data-d]'); if (b) detail(b.dataset.d); });
-  $('mdIsi').addEventListener('click', function (e) {
+  $('mdIsi').addEventListener('click', async function (e) {
     var b = e.target.closest('button'); if (!b) return;
     var t = WT.trx().find(function (x) { return x.no === buka; });
     try {
-      if (b.dataset.lunas) { WT.tandaiLunas(buka); WT.toast('Pembayaran ditandai lunas'); detail(buka); render(); }
-      else if (b.dataset.s) { WT.ubahStatus(buka, b.dataset.s); WT.toast('Status diperbarui'); detail(buka); render(); }
+      if (b.dataset.lunas) { await WT.tandaiLunas(buka); WT.toast('Pembayaran ditandai lunas'); detail(buka); render(); }
+      else if (b.dataset.s) { await WT.ubahStatus(buka, b.dataset.s); WT.toast('Status diperbarui'); detail(buka); render(); }
       else if (b.dataset.batal) { $('alasanBox').innerHTML = '<input id="alasan" class="form-control mb-2" maxlength="120" placeholder="Alasan pembatalan (wajib)"><button class="btn btn-wt btn-sm" data-ya="1">Konfirmasi pembatalan</button>'; $('alasan').focus(); }
-      else if (b.dataset.ya) { WT.ubahStatus(buka, 'batal', $('alasan').value); WT.toast('Transaksi dibatalkan, stok dikembalikan'); detail(buka); render(); }
+      else if (b.dataset.ya) { await WT.ubahStatus(buka, 'batal', $('alasan').value); WT.toast('Transaksi dibatalkan, stok dikembalikan'); detail(buka); render(); }
       else if (b.dataset.cetak && t) WT.cetak(t);
     } catch (er) { WT.toast(er.message, 'err'); }
   });
   ['fno', 'ftgl', 'fst', 'fsm'].forEach(function (i) { $(i).addEventListener(i === 'fno' ? 'input' : 'change', render); });
   render(); WT.pantau(render);
-})();
+});

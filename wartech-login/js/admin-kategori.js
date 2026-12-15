@@ -1,5 +1,5 @@
-/* FR-01: CRUD kategori produk */
-(function () {
+/* FR-01: CRUD kategori produk (tersimpan di database lewat backend) */
+WT.siap(function () {
   if (!WT.admin('kategori', 'Kategori Produk')) return;
   var $ = function (i) { return document.getElementById(i); }, m = new bootstrap.Modal($('m')), edit = null;
   function render() {
@@ -17,22 +17,23 @@
   }
   $('tambah').onclick = function () { buka(null); };
   $('cari').addEventListener('input', render);
-  $('fm').addEventListener('submit', function (e) {
+  $('fm').addEventListener('submit', async function (e) {
     e.preventDefault(); var nama = $('nm').value.trim(), all = WT.kategori();
     if (!nama) { $('er').textContent = 'Nama kategori wajib diisi.'; return; }
     if (all.some(function (k) { return k.id !== edit && k.nama.toLowerCase() === nama.toLowerCase(); })) { $('er').textContent = 'Nama kategori sudah ada.'; return; }
-    if (edit) all.find(function (k) { return k.id === edit; }).nama = nama; else all.push({ id: WT.uid('k'), nama: nama });
-    WT.set(WT.K.kat, all); m.hide(); WT.toast('Kategori disimpan'); render();
+    try { await WT.simpanKategori(edit, nama); m.hide(); WT.toast('Kategori disimpan'); render(); }
+    catch (er) { $('er').textContent = er.message; }
   });
-  $('tb').addEventListener('click', function (e) {
+  $('tb').addEventListener('click', async function (e) {
     var b = e.target.closest('button'); if (!b) return;
     if (b.dataset.e) return buka(b.dataset.e);
     if (b.dataset.h) {
       var pakai = WT.produk().filter(function (p) { return p.kategoriId === b.dataset.h; }).length;
       if (pakai) return WT.toast('Kategori masih dipakai ' + pakai + ' produk. Pindahkan atau hapus produknya dulu.', 'err');
       if (!confirm('Hapus kategori ini?')) return;
-      WT.set(WT.K.kat, WT.kategori().filter(function (k) { return k.id !== b.dataset.h; })); WT.toast('Kategori dihapus'); render();
+      try { await WT.hapusKategori(b.dataset.h); WT.toast('Kategori dihapus'); render(); }
+      catch (er) { WT.toast(er.message, 'err'); }
     }
   });
   render();
-})();
+});

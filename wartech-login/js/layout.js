@@ -55,7 +55,7 @@
     WT.deco(); WT.badge();
     var nv = document.querySelector('.wt-nav'); window.addEventListener('scroll', function () { nv.classList.toggle('scrolled', scrollY > 8); }, { passive: true });
   };
-  document.addEventListener('click', function (e) { if (e.target.closest('[data-keluar]')) { WT.logout(); location.href = WT.base + 'index.html'; } });
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-keluar]')) { e.preventDefault(); WT.logout().then(function () { location.href = WT.base + 'index.html'; }); } });
 
   /* ---- kartu produk + modal detail (dipakai beranda & menu) ---- */
   WT.kartu = function (p) {
@@ -130,9 +130,14 @@ WT.cetak = function (t) {
   w.document.write('<html><head><title>Struk ' + t.no + '</title></head><body>' + WT.struk(t) + '</body></html>'); w.document.close(); w.focus(); w.print();
 };
 WT.pantau = function (cb) {
-  var n = WT.trx().length;
-  addEventListener('storage', function (e) {
-    if (e.key !== WT.K.trx && e.key !== WT.K.prd) return;
-    var m = WT.trx().length; if (m > n) WT.toast('Pesanan baru masuk!'); n = m; cb();
-  });
+  var n = WT.trx().length, sig = JSON.stringify(WT.trx());
+  setInterval(function () {
+    if (document.hidden) return;
+    WT.segarkan().then(function () {
+      var s2 = JSON.stringify(WT.trx()), m = WT.trx().length;
+      if (s2 === sig) return;
+      if (m > n) WT.toast('Pesanan baru masuk!');
+      n = m; sig = s2; cb();
+    }).catch(function () { /* server sedang tidak terjangkau, coba lagi nanti */ });
+  }, 5000);
 };
