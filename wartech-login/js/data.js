@@ -152,7 +152,7 @@ var WT = (function () {
       if (String(nama).trim().length < 2) return Promise.reject(new Error('Nama minimal 2 karakter.'));
       if (String(email).indexOf('@') < 1) return Promise.reject(new Error('Email harus mengandung @.'));
       if (String(pw).length < 6) return Promise.reject(new Error('Password minimal 6 karakter.'));
-      return kirimJson('auth/register.php', { nama: String(nama).trim(), email: String(email).trim(), password: pw }).then(function (d) { cache.user = d.user; return d.user; });
+      return kirimJson('auth/register.php', { nama: String(nama).trim(), email: String(email).trim(), password: pw }).then(function (d) { return d; });
     },
     googleConfig: function () { return req('auth/google.php').then(function (d) { return d.clientId || ''; }); },
     googleLogin: function (token) { return kirimJson('auth/google.php', { access_token: token }).then(function (d) { cache.user = d.user; return d.user; }); },

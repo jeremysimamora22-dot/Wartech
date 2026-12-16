@@ -1,6 +1,5 @@
 <?php
 // Daftar akun pelanggan (P12: password_hash). Role selalu 'pelanggan', tidak pernah diambil dari input.
-// Setelah berhasil, langsung login (sama seperti perilaku frontend sebelumnya).
 require_once __DIR__ . '/../helpers.php';
 wajib_method('POST');
 
@@ -24,6 +23,4 @@ $ins  = $koneksi->prepare("INSERT INTO users (nama, email, username, password, r
 $ins->bind_param('ssss', $nama, $email, $email, $hash);
 $ins->execute();
 
-session_regenerate_id(true);
-$_SESSION['user'] = ['id' => (string) $koneksi->insert_id, 'nama' => $nama, 'email' => $email, 'username' => $email, 'role' => 'pelanggan'];
-ok(['user' => $_SESSION['user']]);
+ok(['registered' => true, 'email' => $email]);

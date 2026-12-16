@@ -54,7 +54,19 @@
     busy = true; tombol('loading');
     setTimeout(async function () {
       try {
-        var usr = await (reg ? WT.daftar($('nama').value, u, p) : WT.login(u, p));
+        if (reg) {
+          await WT.daftar($('nama').value, u, p);
+          tombol('ok');
+          setTimeout(function () {
+            mode(false);
+            $('user').value = u;
+            $('pass').value = '';
+            busy = false;
+            pesan('Akun berhasil dibuat. Silakan login.');
+          }, 500);
+          return;
+        }
+        var usr = await WT.login(u, p);
         tombol('ok');
         var next = new URLSearchParams(location.search).get('next') || '';
         setTimeout(function () { location.href = usr.role === 'admin' ? (/^admin\/[\w-]+\.html$/.test(next) ? next : 'admin/index.html') : 'index.html'; }, 700);
