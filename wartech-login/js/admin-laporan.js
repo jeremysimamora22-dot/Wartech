@@ -36,12 +36,12 @@ WT.siap(function () {
   }
   ['jenis', 'dari', 'sampai', 'tahun'].forEach(function (i) { $(i).addEventListener('change', render); });
   $('cetak').onclick = function () { window.print(); };
-  function ekspor(jenis) {                         // P14: export Excel / PDF dari server
+  function ekspor(jenis) {                         // P14: export Excel dari server
     var b = $('jenis').value === 'bulanan', y = +$('tahun').value || now.getFullYear();
     var q = new URLSearchParams({ dari: b ? y + '-01-01' : $('dari').value, sampai: b ? y + '-12-31' : $('sampai').value });
     window.open(WT.base + 'api/export/export_' + jenis + '.php?' + q.toString(), '_blank');
   }
-  ['excel', 'pdf'].forEach(function (j) {
+  ['excel'].forEach(function (j) {
     var x = document.createElement('button'); x.type = 'button'; x.className = $('cetak').className;
     x.innerHTML = '<i class="bi bi-file-earmark-' + j + '"></i> ' + j.toUpperCase(); x.onclick = function () { ekspor(j); };
     $('cetak').parentNode.appendChild(x);
