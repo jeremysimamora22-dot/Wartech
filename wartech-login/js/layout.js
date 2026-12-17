@@ -37,7 +37,7 @@
   /* ---- navbar pelanggan ---- */
   WT.nav = function (aktif) {
     var u = WT.user(), L = function (h, t, k) { return '<li class="nav-item"><a class="nav-link' + (aktif === k ? ' active' : '') + '" href="' + b + h + '">' + t + '</a></li>'; };
-    var akun = u ? (u.role === 'admin' ? '<a class="btn btn-ghost btn-sm" href="' + b + 'admin/index.html">Admin</a>' : '') + '<button class="btn btn-ghost btn-sm" data-keluar>Keluar</button>'
+    var akun = u ? (u.role === 'admin' || u.role === 'pemilik' ? '<a class="btn btn-ghost btn-sm" href="' + b + u.role + '/index.html">' + (u.role === 'admin' ? 'Admin' : 'Pemilik') + '</a>' : '') + '<button class="btn btn-ghost btn-sm" data-keluar>Keluar</button>'
       : '<a class="btn btn-wt btn-sm px-3" href="' + b + 'login.html">Masuk</a>';
     document.getElementById('nav').innerHTML =
       '<nav class="navbar navbar-expand-lg wt-nav sticky-top"><div class="container">' +
@@ -103,18 +103,25 @@
   };
 
   /* ---- kerangka admin: sidebar + topbar membungkus <main id="isi"> ---- */
-  WT.admin = function (aktif, judul) {
-    if (!WT.guard()) return false;
-    var m = [['index.html', 'bi-speedometer2', 'Dashboard', 'dash'], ['kasir.html', 'bi-cash-coin', 'Kasir / Transaksi Baru', 'kasir'], ['transaksi.html', 'bi-receipt', 'Daftar Transaksi', 'trx'],
-      ['produk.html', 'bi-box-seam', 'Produk & Stok', 'produk'], ['kategori.html', 'bi-tags', 'Kategori', 'kategori'], ['laporan.html', 'bi-bar-chart-line', 'Laporan Penjualan', 'laporan']];
+  function rangka(peran, label, m, aktif, judul) {
+    if (!WT.guard(peran)) return false;
     var links = m.map(function (x) { return '<a class="side-link' + (aktif === x[3] ? ' on' : '') + '" href="' + x[0] + '"><i class="bi ' + x[1] + '"></i>' + x[2] + '</a>'; }).join('') +
       '<hr><a class="side-link" href="../index.html"><i class="bi bi-box-arrow-up-right"></i>Lihat website</a><a class="side-link" href="#" data-keluar><i class="bi bi-box-arrow-left"></i>Keluar</a>';
     var isi = document.getElementById('isi'), s = document.createElement('div'); s.className = 'adm';
-    s.innerHTML = '<aside class="side d-none d-lg-block"><a href="index.html" class="d-flex align-items-center gap-2 mb-3 p-0"><img src="../img/logo.svg" width="38" height="38" alt=""><span><b class="d-block" style="color:var(--ink)">WarTech</b><small>Admin</small></span></a>' + links + '</aside>' +
+    s.innerHTML = '<aside class="side d-none d-lg-block"><a href="index.html" class="d-flex align-items-center gap-2 mb-3 p-0"><img src="../img/logo.svg" width="38" height="38" alt=""><span><b class="d-block" style="color:var(--ink)">WarTech</b><small>' + label + '</small></span></a>' + links + '</aside>' +
       '<div class="adm-main"><header class="adm-top"><button class="btn btn-ghost d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#sideM" aria-label="Menu"><i class="bi bi-list"></i></button><h1 class="h5 m-0">' + judul + '</h1>' +
       '<div class="ms-auto d-flex align-items-center gap-3"><span class="small muted d-none d-sm-inline">Halo, ' + WT.esc(WT.user().nama) + '</span>' + WT.temaBtn + '</div></header><div id="slot" class="p-3 p-lg-4"></div></div>' +
-      '<div class="offcanvas offcanvas-start" id="sideM"><div class="offcanvas-header"><b>WarTech Admin</b><button class="btn-close" data-bs-dismiss="offcanvas"></button></div><div class="offcanvas-body side" style="width:auto;height:auto;position:static">' + links + '</div></div>';
+      '<div class="offcanvas offcanvas-start" id="sideM"><div class="offcanvas-header"><b>WarTech ' + label + '</b><button class="btn-close" data-bs-dismiss="offcanvas"></button></div><div class="offcanvas-body side" style="width:auto;height:auto;position:static">' + links + '</div></div>';
     isi.parentNode.insertBefore(s, isi); s.querySelector('#slot').appendChild(isi); WT.deco(); return true;
+  }
+  /* Kasir/Admin: kelola produk, kategori, transaksi, pencarian, laporan */
+  WT.admin = function (aktif, judul) {
+    return rangka('admin', 'Admin', [['index.html', 'bi-speedometer2', 'Dashboard', 'dash'], ['kasir.html', 'bi-cash-coin', 'Kasir / Transaksi Baru', 'kasir'], ['transaksi.html', 'bi-receipt', 'Daftar Transaksi', 'trx'],
+      ['produk.html', 'bi-box-seam', 'Produk & Stok', 'produk'], ['kategori.html', 'bi-tags', 'Kategori', 'kategori'], ['laporan.html', 'bi-bar-chart-line', 'Laporan Penjualan', 'laporan']], aktif, judul);
+  };
+  /* Pemilik: hanya melihat rekap penjualan dan produk terjual */
+  WT.pemilik = function (aktif, judul) {
+    return rangka('pemilik', 'Pemilik', [['index.html', 'bi-bar-chart-line', 'Rekap Penjualan', 'rekap']], aktif, judul);
   };
 })();
 

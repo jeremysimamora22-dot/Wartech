@@ -148,19 +148,14 @@ var WT = (function () {
       if (!String(idf).trim() || !pw) return Promise.reject(new Error('Isi email/username dan password.'));
       return kirimJson('auth/login.php', { idf: String(idf).trim(), password: pw }).then(function (d) { cache.user = d.user; return d.user; });
     },
-    daftar: function (nama, email, pw) {
-      if (String(nama).trim().length < 2) return Promise.reject(new Error('Nama minimal 2 karakter.'));
-      if (String(email).indexOf('@') < 1) return Promise.reject(new Error('Email harus mengandung @.'));
-      if (String(pw).length < 6) return Promise.reject(new Error('Password minimal 6 karakter.'));
-      return kirimJson('auth/register.php', { nama: String(nama).trim(), email: String(email).trim(), password: pw }).then(function (d) { return d; });
-    },
-    googleConfig: function () { return req('auth/google.php').then(function (d) { return d.clientId || ''; }); },
-    googleLogin: function (token) { return kirimJson('auth/google.php', { access_token: token }).then(function (d) { cache.user = d.user; return d.user; }); },
     logout: function () { return req('auth/logout.php').catch(function () { }).then(function () { cache.user = null; }); },
-    guard: function () {
-      var u = api.user();
-      if (!u || u.role !== 'admin') { location.replace(api.base + 'login.html?next=admin/' + location.pathname.split('/').pop()); return false; }
-      return true;
+    guard: function (peran) {                 // peran: 'admin' (bawaan) atau 'pemilik'
+      peran = peran || 'admin';
+      var u = api.user(), hal = location.pathname.split('/').pop() || 'index.html';
+      if (u && u.role === peran) return true;
+      if (u && (u.role === 'admin' || u.role === 'pemilik')) location.replace(api.base + u.role + '/index.html');   // salah ruang: arahkan ke halamannya sendiri
+      else location.replace(api.base + 'login.html?next=' + peran + '/' + hal);
+      return false;
     },
 
     /* ---- QR code (dipakai halaman pesanan untuk QRIS dinamis) ---- */
