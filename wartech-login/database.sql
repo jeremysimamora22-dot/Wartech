@@ -66,8 +66,8 @@ CREATE TABLE IF NOT EXISTS transaksi_item (
 
 -- ---------- Data awal (sama dengan data demo di frontend) ----------
 INSERT IGNORE INTO users (id, nama, email, username, password, role) VALUES
-  (1, 'Admin WarTech', 'admin@wartech.com', 'admin', '$2y$12$TJdnImDZZn3SHSL0HQqWnenvuP03JzP3Z9T5yqiL2baj1k0hxubbq', 'admin'),   -- login: admin / admin123
-  (2, 'Pemilik WarTech', 'pemilik@wartech.com', 'pemilik', '$2y$12$S4MQFC9CslG36RxZYgBaTe2vbTG/gdlOpYFx/buZQcZw6MhsvFOyu', 'pemilik');   -- login: pemilik / pemilik123
+  (1, 'Admin WarTech', 'admin@wartech.com', 'admin', '$2y$12$TJdnImDZZn3SHSL0HQqWnenvuP03JzP3Z9T5yqiL2baj1k0hxubbq', 'admin'),   -- login: admin / WAdmin-02
+  (2, 'Pemilik WarTech', 'pemilik@wartech.com', 'pemilik', '$2y$12$S4MQFC9CslG36RxZYgBaTe2vbTG/gdlOpYFx/buZQcZw6MhsvFOyu', 'pemilik');   -- login: pemilik / WPemilik-01
 
 INSERT IGNORE INTO kategori (id, nama) VALUES (1,'Makanan Berat'), (2,'Mi'), (3,'Camilan'), (4,'Minuman');
 

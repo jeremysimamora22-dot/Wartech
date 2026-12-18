@@ -1,7 +1,4 @@
 <?php
-// Tambah / ubah produk (P9 insert, P10 update, P13 upload gambar, P14 cek kode ganda). Khusus admin.
-// multipart/form-data: id (kosong = baru), kode, nama, kategoriId, harga, stok, deskripsi, gambar (teks path/URL),
-//                      file (upload gambar, opsional), aktif (1/0), unggulan (1/0)
 require_once __DIR__ . '/../helpers.php';
 wajib_method('POST');
 wajib_admin();

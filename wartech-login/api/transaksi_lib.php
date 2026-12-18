@@ -1,12 +1,9 @@
 <?php
-// Logika transaksi yang dipakai checkout (online) dan kasir. Bentuk JSON sama persis dengan yang
-// dipakai frontend (no, tanggal, nama, items[], lunas, stokKembali, ...).
-
 const ALUR_STATUS = ['menunggu' => ['diproses', 'batal'], 'diproses' => ['siap', 'batal'], 'siap' => ['selesai', 'batal']];
 
 function trx_format(mysqli $db, array $rows): array {
     if (!$rows) return [];
-    $ids = implode(',', array_map(fn($r) => (int) $r['id'], $rows));   // angka dari database, aman
+    $ids = implode(',', array_map(fn($r) => (int) $r['id'], $rows));
     $peta = [];
     $q = $db->query("SELECT transaksi_id, produk_id, kode, nama, harga, qty, catatan FROM transaksi_item WHERE transaksi_id IN ($ids) ORDER BY id");
     while ($d = $q->fetch_assoc()) {
