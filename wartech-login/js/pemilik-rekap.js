@@ -14,7 +14,7 @@ WT.siap(function () {
     var bulanan = $('jenis').value === 'bulanan', y = +$('tahun').value || now.getFullYear(), saya = ++nomor;
     ['gDari', 'gSampai'].forEach(function (g) { $(g).classList.toggle('d-none', bulanan); }); $('gTahun').classList.toggle('d-none', !bulanan);
     ambil({ jenis: bulanan ? 'bulanan' : 'harian', dari: $('dari').value, sampai: $('sampai').value, tahun: y }).then(function (d) {
-      if (saya !== nomor) return;                       // abaikan respons lama kalau filter sudah berubah
+      if (saya !== nomor) return;                       
       var rows = {}, R;
       if (bulanan) for (var m = 0; m < 12; m++) rows[y + '-' + WT.pad(m + 1)] = { l: BLN[m] + ' ' + y, trx: 0, item: 0, omzet: 0 };
       d.rows.forEach(function (r) { var p = r.k.split('-'); rows[r.k] = { l: bulanan ? BLN[+p[1] - 1] + ' ' + p[0] : p[2] + '/' + p[1] + '/' + p[0], trx: r.trx, item: r.item, omzet: r.omzet }; });
